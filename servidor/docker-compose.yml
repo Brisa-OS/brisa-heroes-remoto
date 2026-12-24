@@ -1,0 +1,48 @@
+# Brisa Heroes Remoto — servidor INDEPENDENTE da Tela Remota e do YT (21/12/2026): rede, porta, volumes e firewall próprios.
+# Token FORA do projeto: /etc/brisa-heroes/heroes.env (TELA_TOKEN=..., root 600). Porta 8098: liberar no firewall da rede (tablet → servidor)
+# + DOCKER-USER (brisa-heroes-firewall.service: só o tablet e a rede de administração).
+services:
+  heroes:
+    image: brisa-heroes-servidor:0.2
+    build: .
+    container_name: brisa-heroes
+    restart: unless-stopped
+    env_file: /etc/brisa-heroes/heroes.env
+    environment:
+      HEROES_TELA: "1000x600"        # tela virtual do jogo (5:3); 21/12: igual em nitidez a 1600x960/160% no 800x480 e 25% menos CPU
+      HEROES_ESCALA: "100"           # tela lógica 1000x600 (o VCMI exige no mínimo 800x600)
+      HEROES_REDUZ: "4"              # videoscale 4-tap (1000x600 → 800x480)
+      TELA_QPS: "15"
+      HEROES_QPS_JOGO: "15"         # quadros do VCMI (o vídeo sai a TELA_QPS)
+      HEROES_OCIOSO_S: "60"         # sem tablet por 60 s: VCMI congelado (SIGSTOP) e captura desligada (CPU ~0)
+      TELA_KBPS: "900"
+      TELA_AUDIO: "opus"
+    ports:
+      - "8098:8098"
+    networks:
+      heroes:
+        ipv4_address: 172.29.0.10
+    volumes:
+      - dados:/dados:ro               # dados ORIGINAIS do jogo (do jogador; nunca no repositório): /dados/Heroes3/{Data,Maps,Mp3}
+      - jogo:/home/heroes/jogo        # salvamentos, settings.json e registros do VCMI
+    shm_size: "256m"
+    tmpfs:
+      - /tmp:mode=1777,size=256m      # /tmp sempre limpo, até num reinício sem recriar (trava do Xvfb, pid do PulseAudio)
+    mem_limit: 2g
+    cpus: 3
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+volumes:
+  dados:
+    name: brisa-heroes-dados
+  jogo:
+    name: brisa-heroes-jogo
+networks:
+  heroes:
+    name: brisa-heroes
+    ipam:
+      config:
+        - subnet: 172.29.0.0/24       # a mesma do /etc/brisa-heroes/firewall.conf (REDE_CONTEINER)

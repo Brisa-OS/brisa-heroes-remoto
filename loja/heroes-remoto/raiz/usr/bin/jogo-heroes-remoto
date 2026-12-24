@@ -1,0 +1,11 @@
+#!/bin/sh
+# jogo-heroes-remoto: Brisa Heroes Remoto (21/12/2026). O Heroes III roda no servidor de casa (contêiner brisa-heroes);
+# o app heroes-remoto mostra o vídeo e manda o toque. Configuração: /mnt/sd/heroes.conf (servidor= e token=, 600).
+# O jogo é de paisagem: em retrato, vira a tela durante o jogo e volta depois (como o jogo-heroes3).
+teclado fechar 2>/dev/null   # o teclado virtual encolheria a janela GL de tela cheia (GPU, docs/30)
+A=$(gira-tela atual 2>/dev/null)
+[ -n "$A" ] && [ "$A" != normal ] && gira-tela normal
+heroes-remoto "$@"
+r=$?
+[ -n "$A" ] && [ "$A" != normal ] && gira-tela "$A"
+exit $r

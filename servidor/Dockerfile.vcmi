@@ -1,0 +1,27 @@
+# brisa-heroes-vcmi (Brisa Heroes Remoto): compilação do VCMI 1.7.5 (motor livre do Heroes III), feita UMA vez
+#   docker build -f Dockerfile.vcmi --build-arg JOBS=6 -t brisa-heroes-vcmi:1.7.5 .     (o implanta.sh faz, se faltar)
+# ~1 h com 6 threads no servidor de build. A imagem final (Dockerfile) só copia o /opt/vcmi daqui.
+# ---------------------------------------------------------------- 1. compilação do VCMI
+FROM debian:trixie-slim AS vcmi
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential cmake ninja-build pkg-config \
+        libboost-date-time-dev libboost-filesystem-dev libboost-locale-dev libboost-program-options-dev \
+        libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev \
+        zlib1g-dev libminizip-dev libtbb-dev libsquish-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY fontes/vcmi-1.7.5.tar.gz fontes/fuzzylite.tar.gz /src/
+# JOBS: no máximo 6 threads (para não disputar CPU com outros serviços do servidor)
+ARG JOBS=6
+RUN mkdir -p /src/vcmi && tar -xzf /src/vcmi-1.7.5.tar.gz --strip-components=1 -C /src/vcmi \
+    && rm -rf /src/vcmi/AI/FuzzyLite && mkdir -p /src/vcmi/AI/FuzzyLite \
+    && tar -xzf /src/fuzzylite.tar.gz --strip-components=1 -C /src/vcmi/AI/FuzzyLite \
+    && cmake -S /src/vcmi -B /src/b -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/vcmi \
+        -DENABLE_LAUNCHER=OFF -DENABLE_EDITOR=OFF -DENABLE_SERVER=OFF -DENABLE_LOBBY=OFF \
+        -DENABLE_VIDEO=OFF -DENABLE_LUA=OFF -DENABLE_ERM=OFF -DENABLE_TEST=OFF -DENABLE_DISCORD=OFF \
+        -DENABLE_MMAI=OFF -DENABLE_TRANSLATIONS=OFF -DENABLE_INNOEXTRACT=OFF \
+        -DENABLE_GITVERSION=OFF -DENABLE_GOLDMASTER=ON -DENABLE_PCH=OFF -DENABLE_CCACHE=OFF \
+        -DFORCE_BUNDLED_FL=ON -DCOPY_CONFIG_ON_BUILD=OFF \
+    && nice -n 15 cmake --build /src/b -j "$JOBS" \
+    && cmake --install /src/b --strip \
+    && rm -rf /src

@@ -1,0 +1,3 @@
+# Modelo. O real fica em /mnt/sd/heroes.conf (permissão 600). Nunca versionar o real.
+servidor=http://SERVIDOR:8098/heroes
+token=o-mesmo-TELA_TOKEN-do-/etc/brisa-heroes/heroes.env

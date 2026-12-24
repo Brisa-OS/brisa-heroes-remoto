@@ -1,0 +1,16 @@
+config BR2_PACKAGE_HEROES_REMOTO
+	bool "heroes-remoto (Brisa Heroes Remoto)"
+	depends on BR2_PACKAGE_XORG7
+	depends on BR2_PACKAGE_HAS_LIBEGL && BR2_PACKAGE_HAS_LIBGLES
+	select BR2_PACKAGE_XLIB_LIBX11
+	select BR2_PACKAGE_XLIB_LIBXI
+	select BR2_PACKAGE_XLIB_LIBXTST
+	select BR2_PACKAGE_CAIRO
+	select BR2_PACKAGE_FFMPEG
+	select BR2_PACKAGE_ALSA_LIB
+	help
+	  Cliente do Brisa Heroes Remoto (projetos/brisa-heroes-remoto),
+	  app da loja: o Heroes III (VCMI) roda no servidor de casa e o
+	  tablet só mostra o vídeo e manda o toque. Reaproveita o cliente
+	  da Tela Remota (rede BTL1, VPU, GLES2, som). Ver
+	  docs/31-heroes-remoto.md.
