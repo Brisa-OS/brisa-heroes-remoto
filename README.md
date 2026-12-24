@@ -11,7 +11,6 @@ Usa o protocolo **BTL1** e o servidor do [Navegador Brisa](https://github.com/Br
 importa o `tela-servidor.py` e troca só as partes do navegador pelas do jogo, e o cliente usa os mesmos módulos de rede,
 vídeo (VPU do A13 ou software), desenho (GLES2) e som.
 
-Desenho completo (arquitetura, toque, repouso, segurança): [`docs/desenho.md`](docs/desenho.md).
 
 ## Os dados do jogo são seus
 

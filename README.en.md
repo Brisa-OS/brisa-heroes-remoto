@@ -8,8 +8,7 @@ Made for the Brisa OS tablet (Allwinner A13, single core), where an AI turn took
 real processor.
 
 Part of **[Brisa OS](https://github.com/Brisa-OS/brisa-os)**. It reuses the BTL1 protocol and the server of the
-Brisa Browser ([`brisa-tela`](https://github.com/Brisa-OS/brisa-tela)) without changing them. Full design (in
-Portuguese): [`docs/desenho.md`](docs/desenho.md).
+Brisa Browser ([`brisa-tela`](https://github.com/Brisa-OS/brisa-tela)) without changing them.
 
 ## The game data is yours
 
@@ -34,8 +33,8 @@ reachable only from the tablet and your PC, and the container opens no outgoing 
 
 Brisa OS was built and tested on **one specific device**. Other hardware needs adapting (the DTS, U-Boot, drivers
 and touch calibration are this tablet's), but the interface, the store and the apps do not depend on it: see
-[which tablets are most likely to work](https://github.com/Brisa-OS/brisa-os/blob/main/docs/en/compatibility.md) and
-[how to port it](https://github.com/Brisa-OS/brisa-os/blob/main/docs/en/porting.md).
+[which tablets are most likely to work](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md#compatibility) and
+[how to port it](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md#porting-to-another-tablet).
 
 | Item | Part |
 |---|---|
@@ -51,7 +50,7 @@ and touch calibration are this tablet's), but the interface, the store and the a
 | Buttons | Power, Volume −/+, Home (LRADC) |
 | Ports | micro-USB OTG (also used in FEL mode for flashing), microSD, DC charger, headphones |
 
-Details, board photos and the reverse-engineering diary (in Portuguese): [`docs/01-hardware.md`](https://github.com/Brisa-OS/brisa-os/blob/main/docs/01-hardware.md).
+More (compatibility, porting, NAND, writing apps): [Brisa OS guide](https://github.com/Brisa-OS/brisa-os/blob/main/GUIDE.en.md).
 
 ## Authors
 
