@@ -195,7 +195,7 @@ static void *fluxo(void *u) {
 }
 
 /* ---------------------------------------------------------------- desenho (cairo) das janelas pequenas */
-static int st_visivel = 1, st_w = 520, st_h = 170;
+static int st_visivel = 1, st_w = 520, st_h = 170;   /* st_w/st_h: ajustados no desenho (F6b) */
 static void desenha_alca(void) {
     tema_carrega();
     cairo_push_group(hcr);
@@ -205,17 +205,34 @@ static void desenha_alca(void) {
     for (int i = 0; i < 3; i++) { est_ret(hcr, 11, 13 + i * 8, ALCA - 22, 3, 1.5); cairo_fill(hcr); }
     cairo_pop_group_to_source(hcr); cairo_paint(hcr); cairo_surface_flush(hsup);
 }
+/* F6b (24/12): janelas de estado e menu que cabem na tela (retrato 480: eram 520 e 560 de largura) e crescem com o
+   texto: o estado quebra em até 4 linhas, a linha de números do menu em até 2. A altura certa sai do desenho; mudou →
+   a janela X é redimensionada e recentrada (só quando muda: raro). Prévia sem X: HEROES_REMOTO_PNG. */
+static const char *previa_dec;      /* prévia: nome do decodificador */
+static void janela_ajusta(Window w, cairo_surface_t *s, int *ww, int *hh, int nw, int nh) {
+    if (nw == *ww && nh == *hh) return;
+    *ww = nw; *hh = nh;
+    if (d && w) { XMoveResizeWindow(d, w, (W - nw) / 2, (H - nh) / 2, nw, nh); cairo_xlib_surface_set_size(s, nw, nh); }
+}
+static int st_larg(void) { return W - 24 < 520 ? W - 24 : 520; }
+static int mw_larg(void) { return W - 24 < 560 ? W - 24 : 560; }
 static void desenha_status(void) {
     tema_carrega(); zonas_limpa();
-    cairo_push_group(scr_c);
-    est_cor(scr_c, "#000000", 1); cairo_paint(scr_c);
-    est_cartao(scr_c, 0, 0, st_w, st_h, 0);
     pthread_mutex_lock(&trava);
     char e[240]; snprintf(e, sizeof e, "%s", erro_srv[0] ? erro_srv : estado);
     int ruim = recusado || erro_srv[0] || strstr(estado, "fora do ar");
     pthread_mutex_unlock(&trava);
+    {   /* tamanho: 170 de altura enquanto o texto cabe em 1 linha (o desenho de antes) */
+        char L[4][160]; int nw = st_larg(), n = est_quebra(scr_c, e, nw - 40, 14, 0, L, 4);
+        double fim = 70 + (n - 1) * est_entrelinha(14) + 0.25 * 14 * EST_FONTE + 10;
+        int nh = 170; if (nh - 66 < fim) nh = (int)ceil(fim) + 66;
+        janela_ajusta(swin, ssup, &st_w, &st_h, nw, nh);
+    }
+    cairo_push_group(scr_c);
+    est_cor(scr_c, "#000000", 1); cairo_paint(scr_c);
+    est_cartao(scr_c, 0, 0, st_w, st_h, 0);
     est_cor(scr_c, T.texto, 1); est_texto(scr_c, "Heroes Remoto", 20, 34, 18, 1, 0, st_w - 40);
-    est_cor(scr_c, ruim ? T.perigo : T.texto2, 1); est_texto(scr_c, e, 20, 70, 14, 0, 0, st_w - 40);
+    est_cor(scr_c, ruim ? T.perigo : T.texto2, 1); est_texto_caixa(scr_c, e, 20, 70 - 0.95 * 14 * EST_FONTE, st_w - 40, 14, 0, 4, 0);
     est_botao(scr_c, st_w - 140, st_h - 66, 120, 50, "Sair", T.perigo, 16);
     cairo_pop_group_to_source(scr_c); cairo_paint(scr_c); cairo_surface_flush(ssup);
 }
@@ -224,18 +241,21 @@ enum { M_VOLTA = 1, M_ESC, M_ENTER, M_ZMENOS, M_ZMAIS, M_SAIR, M_ESPACO };
 static struct { double x, y, w, h; } mz[8];
 static void desenha_menu(void) {
     tema_carrega();
-    cairo_push_group(mcr);
-    est_fundo(mcr, mw_w, mw_h);
-    est_cartao(mcr, 6, 6, mw_w - 12, mw_h - 12, 0);
-    est_cor(mcr, T.texto, 1); est_texto(mcr, "Heroes Remoto", 24, 40, 18, 1, 0, 300);
     char st[200];
     pthread_mutex_lock(&trava);
     snprintf(st, sizeof st, "%s · %.0f ms · RTT %.0f ms · %.0f q/s · %.0f kbit/s · %s", conectado ? "conectado" : "sem conexão",
-             lat_ms, rtt_ms, qps, kbps, dec ? dec->nome : "-");
+             lat_ms, rtt_ms, qps, kbps, dec ? dec->nome : previa_dec ? previa_dec : "-");
     pthread_mutex_unlock(&trava);
-    est_cor(mcr, T.texto2, 1); est_texto(mcr, st, 24, 66, 12, 0, 0, mw_w - 48);
+    char L[2][160]; int nw = mw_larg(), n = est_quebra(mcr, st, nw - 48, 12, 0, L, 2);
+    double extra = (n - 1) * est_entrelinha(12);
+    janela_ajusta(mwin, msup, &mw_w, &mw_h, nw, 330 + (int)ceil(extra));
+    cairo_push_group(mcr);
+    est_fundo(mcr, mw_w, mw_h);
+    est_cartao(mcr, 6, 6, mw_w - 12, mw_h - 12, 0);
+    est_cor(mcr, T.texto, 1); est_texto(mcr, "Heroes Remoto", 24, 40, 18, 1, 0, mw_w - 48);
+    est_cor(mcr, T.texto2, 1); est_texto_caixa(mcr, st, 24, 66 - 0.95 * 12 * EST_FONTE, mw_w - 48, 12, 0, 2, 0);
     static const char *ROT[8] = {"", "Voltar ao jogo", "Esc", "Enter", "Zoom −", "Zoom +", "Sair", "Espaço"};
-    double bx = 24, by = 90, bw = (mw_w - 48 - 24) / 3, bh = 64;
+    double bx = 24, by = 90 + extra, bw = (mw_w - 48 - 24) / 3, bh = 64;
     int ordem[7] = {M_ESC, M_ENTER, M_ESPACO, M_ZMENOS, M_ZMAIS, M_SAIR, M_VOLTA};
     for (int i = 0; i < 6; i++) {
         int k = ordem[i]; double x = bx + (i % 3) * (bw + 12), y = by + (i / 3) * (bh + 12);
@@ -319,11 +339,36 @@ static void ao_sinal(int s) { (void)s; pediu_sair = 1; }
 int main(int argc, char **argv) {
     if (argc > 1 && !strcmp(argv[1], "--versao")) { printf("heroes-remoto %s\n", VERSAO); return 0; }
     signal(SIGPIPE, SIG_IGN);
+    EST_TEXTO_RESPONSIVO = 1;   /* F6b (24/12): rótulos com limite abreviam / "…" em vez de encolher sem fim */
+    if (getenv("HEROES_REMOTO_PNG")) {   /* prévia sem X, rede nem GL (F6b): HEROES_REMOTO_TELA = config | conectando | erro | menu */
+        tema_carrega(); const char *tl = getenv("HEROES_REMOTO_TELA") ? getenv("HEROES_REMOTO_TELA") : "config";
+        if (getenv("HEROES_REMOTO_W")) W = atoi(getenv("HEROES_REMOTO_W"));
+        if (getenv("HEROES_REMOTO_H")) H = atoi(getenv("HEROES_REMOTO_H"));
+        cairo_surface_t *tela = cairo_image_surface_create(CAIRO_FORMAT_RGB24, W, H); cairo_t *c = cairo_create(tela);
+        cairo_set_source_rgb(c, 0, 0, 0); cairo_paint(c);
+        int menu = !strcmp(tl, "menu");
+        if (!strcmp(tl, "config")) snprintf(estado, sizeof estado, "Configure o servidor em /mnt/sd/heroes.conf (servidor= e token=)");
+        else if (!strcmp(tl, "conectando")) snprintf(estado, sizeof estado, "Conexão caiu — reconectando (a partida continua no servidor)…");
+        else if (!strcmp(tl, "erro")) snprintf(erro_srv, sizeof erro_srv, "O servidor recusou a conexão: o token do /mnt/sd/heroes.conf não confere com o do servidor (veja o LEIA-ME do Heroes Remoto)");
+        if (menu) { conectado = 1; lat_ms = 38; rtt_ms = 12; qps = 30; kbps = 2480; previa_dec = "vpu (cedrus H.264)"; }
+        cairo_t **pc = menu ? &mcr : &scr_c; *pc = c; ssup = msup = tela;
+        for (int k = 0; k < 2; k++) {   /* 1ª passada: só mede (acerta largura/altura); 2ª: desenha no lugar */
+            int ww = menu ? mw_w : st_w, hh = menu ? mw_h : st_h;
+            /* sem clip: com ele o grupo do desenho nasce no recorte e o log das caixas sai fora do lugar (o fundo da tela é preto) */
+            cairo_save(c); cairo_translate(c, (W - ww) / 2, (H - hh) / 2);
+            if (k == 0) { cairo_push_group(c); if (menu) desenha_menu(); else desenha_status(); cairo_pattern_destroy(cairo_pop_group(c)); }
+            else if (menu) desenha_menu(); else desenha_status();
+            cairo_restore(c);
+            if (k == 0 && est_tlog_ok > 0) { /* o log da medida não conta: refaz o arquivo */ fclose(est_tlog_f); est_tlog_f = fopen(getenv("EST_TEXTO_LOG"), "w"); }
+        }
+        cairo_surface_write_to_png(tela, getenv("HEROES_REMOTO_PNG")); return 0;
+    }
     if (!(d = XOpenDisplay(NULL))) return 1;
     tema_carrega();
     if (est_ja_aberto(d, "heroes-remoto")) return 0;
     struct sigaction sa = {0}; sa.sa_handler = ao_sinal; sigaction(SIGTERM, &sa, NULL); sigaction(SIGINT, &sa, NULL);
     scr = DefaultScreen(d); W = DisplayWidth(d, scr); H = DisplayHeight(d, scr);
+    st_w = st_larg(); mw_w = mw_larg();   /* F6b: cabe no retrato (480) */
     win = XCreateSimpleWindow(d, RootWindow(d, scr), 0, 0, W, H, 0, 0, BlackPixel(d, scr));
     est_janela_app(d, win, "Heroes Remoto", "heroes-remoto");
     /* tela cheia ANTES de mapear: a janela GL nasce do tamanho final (redimensionar janela GL arrisca a GPU, docs/30) */
@@ -414,6 +459,8 @@ int main(int argc, char **argv) {
             W = e.xconfigure.width; H = e.xconfigure.height;
             XMoveResizeWindow(d, vwin, 0, 0, W, H); XMoveWindow(d, swin, (W - st_w) / 2, (H - st_h) / 2);
             if (menu_aberto) XMoveWindow(d, mwin, (W - mw_w) / 2, (H - mw_h) / 2);
+            if (st_visivel) desenha_status();   /* F6b: girou → a largura das janelas acompanha (janela_ajusta) */
+            if (menu_aberto) desenha_menu();
             if (t_inicio == INT64_MAX) tamanho_pedido();
             if (!sem_gl) gl_desenha(W, H, &mapa);
         } else if (e.type == VisibilityNotify && e.xany.window == win) {
